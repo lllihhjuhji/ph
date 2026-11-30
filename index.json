@@ -13,7 +13,7 @@
     "name": "Pornhub",
     "lang": "ko",
     "baseUrl": "https://www.pornhub.com",
-    "version": "1.0.7",
+    "version": "1.0.8",
     "isNsfw": true,
     "sourceCodeUrl": "https://raw.githubusercontent.com/lllihhjuhji/ph/main/anime/pornhub.js",
     "iconUrl": "https://www.google.com/s2/favicons?sz=256&domain=pornhub.com",
