@@ -7,7 +7,7 @@ const mangayomiSources = [{
     "typeSource": "single",
     "itemType": 1,
     "isNsfw": true,
-    "version": "1.0.6",
+    "version": "1.0.7",
     "dateFormat": "",
     "dateFormatLocale": "",
     "pkgPath": "anime/pornhub.js"
@@ -171,21 +171,9 @@ class DefaultExtension extends MProvider {
     }
 
     async getVideoList(url) {
-        // 1) 가벼운 embed 페이지 먼저, 2) 실패하면 원래 영상 페이지
-        let defs = null;
-        const keyMatch = /viewkey=([a-zA-Z0-9]+)/.exec(url);
-        if (keyMatch) {
-            try {
-                const embedHtml = await this.request(`${PH_BASE}/embed/${keyMatch[1]}`);
-                defs = this.extractJsonArray(embedHtml, "mediaDefinitions");
-            } catch (e) {
-                defs = null;
-            }
-        }
-        if (!defs || defs.length === 0) {
-            const html = await this.request(url);
-            defs = this.extractJsonArray(html, "mediaDefinitions");
-        }
+        // 원래 영상 페이지에서 모든 화질 정보를 가져옴
+        const html = await this.request(url);
+        const defs = this.extractJsonArray(html, "mediaDefinitions");
         if (!defs) {
             throw new Error("영상 정보를 찾지 못했습니다. WebView에서 페이지를 확인해 주세요.");
         }
