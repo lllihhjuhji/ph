@@ -167,7 +167,10 @@ class DefaultExtension extends MProvider {
         const defs = this.extractJsonArray(html, "mediaDefinitions");
         if (!defs) return [];
 
-        const headers = this.getHeaders(url);
+        const headers = {
+    "User-Agent": this.getHeaders(url)["User-Agent"],
+    "Referer": PH_BASE + "/"
+};
         const sources = [];
 
         for (const d of defs) {
