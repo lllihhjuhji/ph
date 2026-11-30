@@ -7,7 +7,7 @@ const mangayomiSources = [{
     "typeSource": "single",
     "itemType": 1,
     "isNsfw": true,
-    "version": "1.0.3",
+    "version": "1.0.5",
     "dateFormat": "",
     "dateFormatLocale": "",
     "pkgPath": "anime/pornhub.js"
@@ -18,7 +18,7 @@ const PH_BASE = "https://www.pornhub.com";
 class DefaultExtension extends MProvider {
     constructor() {
         super();
-        this.client = new Client();
+        this.client = new Client({ timeout: 30, connectTimeout: 10 });
     }
 
     getHeaders(url) {
@@ -163,16 +163,31 @@ class DefaultExtension extends MProvider {
     }
 
     async getVideoList(url) {
-        const html = await this.request(url);
-        const defs = this.extractJsonArray(html, "mediaDefinitions");
-        if (!defs) return [];
+        // 1) 가벼운 embed 페이지를 먼저 시도, 2) 실패하면 원래 영상 페이지로
+        let defs = null;
+        const keyMatch = /viewkey=([a-zA-Z0-9]+)/.exec(url);
+        if (keyMatch) {
+            try {
+                const embedHtml = await this.request(`${PH_BASE}/embed/${keyMatch[1]}`);
+                defs = this.extractJsonArray(embedHtml, "mediaDefinitions");
+            } catch (e) {
+                defs = null;
+            }
+        }
+        if (!defs || defs.length === 0) {
+            const html = await this.request(url);
+            defs = this.extractJsonArray(html, "mediaDefinitions");
+        }
+        if (!defs) {
+            throw new Error("영상 정보를 찾지 못했습니다. WebView에서 페이지를 확인해 주세요.");
+        }
 
         const headers = {
             "User-Agent": this.getHeaders(url)["User-Agent"],
             "Referer": PH_BASE + "/"
         };
 
-        // get_media 요청들을 동시에 처리 (로딩 시간 단축)
+        // get_media 요청들을 동시에 처리
         const lists = await Promise.all(defs.map(async (d) => {
             if (!d || !d.videoUrl) return [];
             if (d.remote === true || d.videoUrl.indexOf("get_media") !== -1) {
@@ -191,11 +206,8 @@ class DefaultExtension extends MProvider {
         const videos = [];
         const seen = {};
         for (const s of sources) {
-            // quality가 배열이면 마스터(자동 화질) 항목
-            const isMaster = Array.isArray(s.quality);
-            const q = isMaster ? 9999 : parseInt(s.quality);
-            if (isNaN(q)) continue;
-
+            const q = parseInt(s.quality);
+            if (isNaN(q)) continue; // 배열형 quality(마스터 항목)는 스킵
             const vurl = this.absUrl(s.videoUrl);
             if (seen[vurl]) continue;
             seen[vurl] = true;
@@ -204,13 +216,17 @@ class DefaultExtension extends MProvider {
             videos.push({
                 url: vurl,
                 originalUrl: vurl,
-                quality: isMaster ? "자동 HLS" : `${q}p ${isHls ? "HLS" : "MP4"}`,
+                quality: `${q}p ${isHls ? "HLS" : "MP4"}`,
                 headers: headers,
                 _q: q
             });
         }
 
-        // 자동 HLS가 맨 위, 그 다음 높은 화질 순 (1080p, 720p, ...)
+        if (videos.length === 0) {
+            throw new Error("재생 가능한 주소를 받지 못했습니다. 잠시 후 다시 시도해 주세요.");
+        }
+
+        // 높은 화질이 맨 위 (1080p, 720p, ...)
         videos.sort((a, b) => b._q - a._q);
         return videos.map(v => ({
             url: v.url,
