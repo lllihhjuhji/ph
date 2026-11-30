@@ -7,7 +7,7 @@ const mangayomiSources = [{
     "typeSource": "single",
     "itemType": 1,
     "isNsfw": true,
-    "version": "1.0.8",
+    "version": "1.0.9",
     "dateFormat": "",
     "dateFormatLocale": "",
     "pkgPath": "anime/pornhub.js"
@@ -18,7 +18,7 @@ const PH_BASE = "https://www.pornhub.com";
 class DefaultExtension extends MProvider {
     constructor() {
         super();
-        this.client = new Client({ timeout: 30, connectTimeout: 10 });
+        this.client = new Client();
     }
 
     getHeaders(url) {
@@ -32,15 +32,7 @@ class DefaultExtension extends MProvider {
 
     async request(url) {
         const res = await this.client.get(url, this.getHeaders(url));
-        if (res.statusCode < 200 || res.statusCode >= 300) {
-            throw new Error(`요청에 실패했습니다 (HTTP ${res.statusCode}).`);
-        }
-        return String(res.body || "");
-    }
-
-    // 큰 <script>/<style> 덩어리를 지워서 파싱을 가볍게 함
-    clean(html) {
-        return html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "");
+        return res.body;
     }
 
     absUrl(href) {
@@ -52,7 +44,7 @@ class DefaultExtension extends MProvider {
     }
 
     parseList(html) {
-        const doc = new Document(this.clean(html));
+        const doc = new Document(html);
         const items = doc.select("li.pcVideoListItem, li.videoblock");
         const list = [];
         const seen = {};
@@ -102,7 +94,7 @@ class DefaultExtension extends MProvider {
 
     async getDetail(url) {
         const html = await this.request(url);
-        const doc = new Document(this.clean(html));
+        const doc = new Document(html);
 
         const ogTitle = doc.selectFirst("meta[property='og:title']");
         const h1 = doc.selectFirst("h1.title span, h1 span.inlineFree");
@@ -173,16 +165,14 @@ class DefaultExtension extends MProvider {
     async getVideoList(url) {
         const html = await this.request(url);
         const defs = this.extractJsonArray(html, "mediaDefinitions");
-        if (!defs) {
-            throw new Error("영상 정보를 찾지 못했습니다. WebView에서 페이지를 확인해 주세요.");
-        }
+        if (!defs) return [];
 
         const headers = {
             "User-Agent": this.getHeaders(url)["User-Agent"],
             "Referer": PH_BASE + "/"
         };
 
-        // get_media 요청들을 동시에 처리
+        // get_media 요청들을 동시에 처리 (로딩 시간 단축)
         const lists = await Promise.all(defs.map(async (d) => {
             if (!d || !d.videoUrl) return [];
             if (d.remote === true || d.videoUrl.indexOf("get_media") !== -1) {
@@ -213,17 +203,12 @@ class DefaultExtension extends MProvider {
                 originalUrl: vurl,
                 quality: `${q}p ${isHls ? "HLS" : "MP4"}`,
                 headers: headers,
-                _q: q,
-                _hls: isHls ? 1 : 0
+                _q: q
             });
         }
 
-        if (videos.length === 0) {
-            throw new Error("재생 가능한 주소를 받지 못했습니다. 잠시 후 다시 시도해 주세요.");
-        }
-
-        // 높은 화질 순, 같은 화질이면 MP4가 HLS보다 위
-        videos.sort((a, b) => (b._q - a._q) || (a._hls - b._hls));
+        // 높은 화질이 맨 위 (1080p, 720p, ...)
+        videos.sort((a, b) => b._q - a._q);
         return videos.map(v => ({
             url: v.url,
             originalUrl: v.originalUrl,
