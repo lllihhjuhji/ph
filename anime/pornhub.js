@@ -7,7 +7,7 @@ const mangayomiSources = [{
     "typeSource": "single",
     "itemType": 1,
     "isNsfw": true,
-    "version": "1.0.7",
+    "version": "1.0.8",
     "dateFormat": "",
     "dateFormatLocale": "",
     "pkgPath": "anime/pornhub.js"
@@ -171,7 +171,6 @@ class DefaultExtension extends MProvider {
     }
 
     async getVideoList(url) {
-        // 원래 영상 페이지에서 모든 화질 정보를 가져옴
         const html = await this.request(url);
         const defs = this.extractJsonArray(html, "mediaDefinitions");
         if (!defs) {
@@ -202,11 +201,8 @@ class DefaultExtension extends MProvider {
         const videos = [];
         const seen = {};
         for (const s of sources) {
-            // quality가 배열이면 마스터(자동 화질) 항목
-            const isMaster = Array.isArray(s.quality);
-            const q = isMaster ? 9999 : parseInt(s.quality);
-            if (isNaN(q)) continue;
-
+            const q = parseInt(s.quality);
+            if (isNaN(q)) continue; // 배열형 quality(마스터 항목)는 스킵
             const vurl = this.absUrl(s.videoUrl);
             if (seen[vurl]) continue;
             seen[vurl] = true;
@@ -215,7 +211,7 @@ class DefaultExtension extends MProvider {
             videos.push({
                 url: vurl,
                 originalUrl: vurl,
-                quality: isMaster ? "자동 (HLS)" : `${q}p ${isHls ? "HLS" : "MP4"}`,
+                quality: `${q}p ${isHls ? "HLS" : "MP4"}`,
                 headers: headers,
                 _q: q,
                 _hls: isHls ? 1 : 0
@@ -226,7 +222,7 @@ class DefaultExtension extends MProvider {
             throw new Error("재생 가능한 주소를 받지 못했습니다. 잠시 후 다시 시도해 주세요.");
         }
 
-        // 자동 → 높은 화질 순, 같은 화질이면 MP4가 HLS보다 위
+        // 높은 화질 순, 같은 화질이면 MP4가 HLS보다 위
         videos.sort((a, b) => (b._q - a._q) || (a._hls - b._hls));
         return videos.map(v => ({
             url: v.url,
