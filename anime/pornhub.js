@@ -7,7 +7,7 @@ const mangayomiSources = [{
     "typeSource": "single",
     "itemType": 1,
     "isNsfw": true,
-    "version": "1.0.5",
+    "version": "1.0.6",
     "dateFormat": "",
     "dateFormatLocale": "",
     "pkgPath": "anime/pornhub.js"
@@ -32,7 +32,15 @@ class DefaultExtension extends MProvider {
 
     async request(url) {
         const res = await this.client.get(url, this.getHeaders(url));
-        return res.body;
+        if (res.statusCode < 200 || res.statusCode >= 300) {
+            throw new Error(`요청에 실패했습니다 (HTTP ${res.statusCode}).`);
+        }
+        return String(res.body || "");
+    }
+
+    // 큰 <script>/<style> 덩어리를 지워서 파싱을 가볍게 함
+    clean(html) {
+        return html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "");
     }
 
     absUrl(href) {
@@ -44,7 +52,7 @@ class DefaultExtension extends MProvider {
     }
 
     parseList(html) {
-        const doc = new Document(html);
+        const doc = new Document(this.clean(html));
         const items = doc.select("li.pcVideoListItem, li.videoblock");
         const list = [];
         const seen = {};
@@ -94,7 +102,7 @@ class DefaultExtension extends MProvider {
 
     async getDetail(url) {
         const html = await this.request(url);
-        const doc = new Document(html);
+        const doc = new Document(this.clean(html));
 
         const ogTitle = doc.selectFirst("meta[property='og:title']");
         const h1 = doc.selectFirst("h1.title span, h1 span.inlineFree");
@@ -163,7 +171,7 @@ class DefaultExtension extends MProvider {
     }
 
     async getVideoList(url) {
-        // 1) 가벼운 embed 페이지를 먼저 시도, 2) 실패하면 원래 영상 페이지로
+        // 1) 가벼운 embed 페이지 먼저, 2) 실패하면 원래 영상 페이지
         let defs = null;
         const keyMatch = /viewkey=([a-zA-Z0-9]+)/.exec(url);
         if (keyMatch) {
@@ -206,8 +214,11 @@ class DefaultExtension extends MProvider {
         const videos = [];
         const seen = {};
         for (const s of sources) {
-            const q = parseInt(s.quality);
-            if (isNaN(q)) continue; // 배열형 quality(마스터 항목)는 스킵
+            // quality가 배열이면 마스터(자동 화질) 항목
+            const isMaster = Array.isArray(s.quality);
+            const q = isMaster ? 9999 : parseInt(s.quality);
+            if (isNaN(q)) continue;
+
             const vurl = this.absUrl(s.videoUrl);
             if (seen[vurl]) continue;
             seen[vurl] = true;
@@ -216,9 +227,10 @@ class DefaultExtension extends MProvider {
             videos.push({
                 url: vurl,
                 originalUrl: vurl,
-                quality: `${q}p ${isHls ? "HLS" : "MP4"}`,
+                quality: isMaster ? "자동 (HLS)" : `${q}p ${isHls ? "HLS" : "MP4"}`,
                 headers: headers,
-                _q: q
+                _q: q,
+                _hls: isHls ? 1 : 0
             });
         }
 
@@ -226,8 +238,8 @@ class DefaultExtension extends MProvider {
             throw new Error("재생 가능한 주소를 받지 못했습니다. 잠시 후 다시 시도해 주세요.");
         }
 
-        // 높은 화질이 맨 위 (1080p, 720p, ...)
-        videos.sort((a, b) => b._q - a._q);
+        // 자동 → 높은 화질 순, 같은 화질이면 MP4가 HLS보다 위
+        videos.sort((a, b) => (b._q - a._q) || (a._hls - b._hls));
         return videos.map(v => ({
             url: v.url,
             originalUrl: v.originalUrl,
