@@ -7,7 +7,7 @@ const mangayomiSources = [{
     "typeSource": "single",
     "itemType": 1,
     "isNsfw": true,
-    "version": "1.0.1",
+    "version": "1.0.3",
     "dateFormat": "",
     "dateFormatLocale": "",
     "pkgPath": "anime/pornhub.js"
@@ -168,33 +168,34 @@ class DefaultExtension extends MProvider {
         if (!defs) return [];
 
         const headers = {
-    "User-Agent": this.getHeaders(url)["User-Agent"],
-    "Referer": PH_BASE + "/"
-};
-        const sources = [];
+            "User-Agent": this.getHeaders(url)["User-Agent"],
+            "Referer": PH_BASE + "/"
+        };
 
-        for (const d of defs) {
-            if (!d || !d.videoUrl) continue;
-
-            // remote: true 인 항목은 get_media 호출해서 화질별 목록을 받아야 함
+        // get_media 요청들을 동시에 처리 (로딩 시간 단축)
+        const lists = await Promise.all(defs.map(async (d) => {
+            if (!d || !d.videoUrl) return [];
             if (d.remote === true || d.videoUrl.indexOf("get_media") !== -1) {
                 try {
                     const body = await this.request(this.absUrl(d.videoUrl));
                     const arr = JSON.parse(body);
-                    for (const v of arr) {
-                        if (v && v.videoUrl) sources.push(v);
-                    }
-                } catch (e) {}
-            } else {
-                sources.push(d);
+                    return arr.filter(v => v && v.videoUrl);
+                } catch (e) {
+                    return [];
+                }
             }
-        }
+            return [d];
+        }));
+        const sources = [].concat(...lists);
 
         const videos = [];
         const seen = {};
         for (const s of sources) {
-            const q = parseInt(s.quality);
-            if (isNaN(q)) continue; // 배열형 quality(마스터 항목)는 스킵
+            // quality가 배열이면 마스터(자동 화질) 항목
+            const isMaster = Array.isArray(s.quality);
+            const q = isMaster ? 9999 : parseInt(s.quality);
+            if (isNaN(q)) continue;
+
             const vurl = this.absUrl(s.videoUrl);
             if (seen[vurl]) continue;
             seen[vurl] = true;
@@ -203,12 +204,13 @@ class DefaultExtension extends MProvider {
             videos.push({
                 url: vurl,
                 originalUrl: vurl,
-                quality: `${q}p ${isHls ? "HLS" : "MP4"}`,
+                quality: isMaster ? "자동 HLS" : `${q}p ${isHls ? "HLS" : "MP4"}`,
                 headers: headers,
                 _q: q
             });
         }
 
+        // 자동 HLS가 맨 위, 그 다음 높은 화질 순 (1080p, 720p, ...)
         videos.sort((a, b) => b._q - a._q);
         return videos.map(v => ({
             url: v.url,
