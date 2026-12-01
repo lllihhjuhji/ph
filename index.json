@@ -20,3 +20,24 @@
     "apiUrl": "https://raw.githubusercontent.com/lllihhjuhji/ph/main"
   }
 ]
+
+  {
+    "itemType": 1,
+    "isManga": false,
+    "typeSource": "single",
+    "sourceCodeLanguage": 1,
+    "appMinVerReq": "0.5.0",
+    "hasCloudflare": false,
+    "isFullData": false,
+    "dateFormat": "",
+    "dateFormatLocale": "",
+    "id": 1934160873,
+    "name": "Pornhub · 레즈비언",
+    "lang": "ko",
+    "baseUrl": "https://www.pornhub.com",
+    "version": "1.0.0",
+    "isNsfw": true,
+    "sourceCodeUrl": "https://raw.githubusercontent.com/lllihhjuhji/ph/main/anime/pornhub_lesbian.js",
+    "iconUrl": "https://www.google.com/s2/favicons?sz=256&domain=pornhub.com",
+    "apiUrl": "https://raw.githubusercontent.com/lllihhjuhji/ph/main"
+  }
