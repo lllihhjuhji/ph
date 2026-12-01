@@ -38,5 +38,25 @@
     "sourceCodeUrl": "https://raw.githubusercontent.com/lllihhjuhji/ph/main/anime/pornhub_lesbian.js",
     "iconUrl": "https://www.google.com/s2/favicons?sz=256&domain=pornhub.com",
     "apiUrl": "https://raw.githubusercontent.com/lllihhjuhji/ph/main"
+  },
+  {
+    "itemType": 1,
+    "isManga": false,
+    "typeSource": "single",
+    "sourceCodeLanguage": 1,
+    "appMinVerReq": "0.5.0",
+    "hasCloudflare": false,
+    "isFullData": false,
+    "dateFormat": "",
+    "dateFormatLocale": "",
+    "id": 1934160874,
+    "name": "Eporner · 코스프레",
+    "lang": "ko",
+    "baseUrl": "https://www.eporner.com",
+    "version": "1.0.0",
+    "isNsfw": true,
+    "sourceCodeUrl": "https://raw.githubusercontent.com/lllihhjuhji/ph/main/anime/eporner_cosplay.js",
+    "iconUrl": "https://www.google.com/s2/favicons?sz=256&domain=eporner.com",
+    "apiUrl": "https://raw.githubusercontent.com/lllihhjuhji/ph/main"
   }
 ]
