@@ -59,4 +59,44 @@
     "iconUrl": "https://www.google.com/s2/favicons?sz=256&domain=eporner.com",
     "apiUrl": "https://raw.githubusercontent.com/lllihhjuhji/ph/main"
   }
+  {
+    "itemType": 1,
+    "isManga": false,
+    "typeSource": "single",
+    "sourceCodeLanguage": 1,
+    "appMinVerReq": "0.5.0",
+    "hasCloudflare": false,
+    "isFullData": false,
+    "dateFormat": "",
+    "dateFormatLocale": "",
+    "id": 1934160875,
+    "name": "UnusualPornX",
+    "lang": "ko",
+    "baseUrl": "https://unusualpornx.com",
+    "version": "1.0.0",
+    "isNsfw": true,
+    "sourceCodeUrl": "https://raw.githubusercontent.com/lllihhjuhji/ph/main/anime/unusualpornx.js",
+    "iconUrl": "https://www.google.com/s2/favicons?sz=256&domain=unusualpornx.com",
+    "apiUrl": "https://raw.githubusercontent.com/lllihhjuhji/ph/main"
+  },
+  {
+    "itemType": 1,
+    "isManga": false,
+    "typeSource": "single",
+    "sourceCodeLanguage": 1,
+    "appMinVerReq": "0.5.0",
+    "hasCloudflare": false,
+    "isFullData": false,
+    "dateFormat": "",
+    "dateFormatLocale": "",
+    "id": 1934160876,
+    "name": "PornZooVideos",
+    "lang": "ko",
+    "baseUrl": "https://pornzoovideos.com",
+    "version": "1.0.0",
+    "isNsfw": true,
+    "sourceCodeUrl": "https://raw.githubusercontent.com/lllihhjuhji/ph/main/anime/pornzoovideos.js",
+    "iconUrl": "https://www.google.com/s2/favicons?sz=256&domain=pornzoovideos.com",
+    "apiUrl": "https://raw.githubusercontent.com/lllihhjuhji/ph/main"
+  }
 ]
